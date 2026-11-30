@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baby Gender Reveal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        sans: ['"Inter"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        midnight: '#0c1021',
+                        plum: '#1a1026',
+                        cardDark: '#141933',
+                        teamBoy: '#3b82f6',
+                        teamGirl: '#e84a8a',
+                    },
+                    animation: {
+                        'fade-in-up': 'fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                        'pulse-soft': 'pulseSoft 3s ease-in-out infinite',
+                        'countdown-pop': 'countdownPop 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                    },
+                    keyframes: {
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(16px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        pulseSoft: {
+                            '0%, 100%': { opacity: '1' },
+                            '50%': { opacity: '0.78' },
+                        },
+                        countdownPop: {
+                            '0%': { opacity: '0', transform: 'scale(0.65)' },
+                            '25%': { opacity: '1', transform: 'scale(1.08)' },
+                            '85%': { opacity: '1', transform: 'scale(1)' },
+                            '100%': { opacity: '0.35', transform: 'scale(0.92)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #0c1021;
+            background-image:
+                radial-gradient(circle at 12% 18%, rgba(30, 58, 138, 0.36) 0%, transparent 48%),
+                radial-gradient(circle at 52% 45%, rgba(88, 28, 135, 0.28) 0%, transparent 58%),
+                radial-gradient(circle at 88% 82%, rgba(157, 23, 77, 0.34) 0%, transparent 52%),
+                linear-gradient(135deg, #0c1021 0%, #131126 50%, #1a1026 100%);
+            background-attachment: fixed;
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body.revealed-boy {
+            background-image:
+                radial-gradient(circle at 20% 20%, rgba(37, 99, 235, 0.45) 0%, transparent 55%),
+                radial-gradient(circle at 80% 75%, rgba(14, 165, 233, 0.32) 0%, transparent 55%),
+                linear-gradient(135deg, #091329 0%, #0f1c3f 50%, #0c1836 100%);
+        }
+
+        body.revealed-girl {
+            background-image:
+                radial-gradient(circle at 20% 20%, rgba(232, 74, 138, 0.42) 0%, transparent 55%),
+                radial-gradient(circle at 80% 75%, rgba(190, 24, 93, 0.34) 0%, transparent 55%),
+                linear-gradient(135deg, #1c0c1f 0%, #2d112b 50%, #1f0e24 100%);
+        }
+
+        .glass-card {
+            background: rgba(20, 25, 51, 0.84);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+        }
+
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+
+        .countdown-ring-circle {
+            transition: stroke-dashoffset 0.95s linear;
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        /* Custom sleek scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(12, 16, 33, 0.4);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.16);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased flex flex-col justify-between selection:bg-teamGirl selection:text-white">
+
+    <!-- Confetti Overlay Canvas -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Top Right Controls (Sound & Parent Customization Gear) -->
+    <header class="w-full max-w-6xl mx-auto px-6 pt-5 flex items-center justify-end gap-2.5 relative z-30">
+        <button id="sound-toggle-btn" aria-label="Toggle Sound" title="Toggle Sound Effects" class="p-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white transition-all active:scale-95">
+            <svg id="icon-sound-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+            </svg>
+            <svg id="icon-sound-off" class="w-4 h-4 hidden text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+            </svg>
+        </button>
+
+        <button id="open-admin-btn" aria-label="Customize Page" title="Parent Customization & Guesses" class="p-2.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 hover:text-white transition-all active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+        </button>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="w-full max-w-6xl mx-auto px-6 sm:px-10 py-6 flex-1 flex items-center justify-center relative z-20">
+
+        <!-- VIEW 1: SPLIT-SCREEN GUESS ENTRY (Matches Inspiration Design) -->
+        <section id="guess-view" class="w-full grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            
+            <!-- Left Column: Editorial Headline & Heartfelt Message -->
+            <div class="lg:col-span-6 space-y-5 text-left">
+                <p id="ui-baby-label" class="text-xs font-semibold uppercase tracking-[0.18em] text-slate-300/85">
+                    BABY A
+                </p>
+
+                <h1 class="font-display font-extrabold text-5xl sm:text-6xl lg:text-[4.15rem] leading-[1.06] tracking-tight text-white">
+                    We’re<br>
+                    having a…<br>
+                    <span id="headline-accent-word" class="text-teamGirl transition-colors duration-500 animate-pulse-soft inline-block">girl?</span>
+                </h1>
+
+                <div class="space-y-4 text-slate-300/90 text-sm sm:text-base leading-relaxed max-w-md pt-1">
+                    <p id="ui-welcome-msg">
+                        Dear family and friends, we’re excited to share the gender of our baby. Before you open the reveal, pick a team and tell us your guess.
+                    </p>
+                    <p id="ui-closing-note" class="text-slate-400">
+                        Thank you all so much for your love and prayers so far.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right Column: Frosted Dark Navy Glass Guess Card -->
+            <div class="lg:col-span-6 flex justify-center lg:justify-end">
+                <div class="glass-card w-full max-w-md rounded-2xl p-6 sm:p-8">
+                    <form id="guess-form" class="space-y-6" novalidate>
+                        
+                        <!-- Name Input -->
+                        <div class="space-y-2">
+                            <label for="guest-name-input" class="block text-sm font-semibold text-slate-100">
+                                Your name
+                            </label>
+                            <input
+                                type="text"
+                                id="guest-name-input"
+                                placeholder="Your name or nickname"
+                                maxlength="40"
+                                autocomplete="name"
+                                class="w-full px-4 py-3 rounded-xl bg-[#0e1329]/90 border border-white/10 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-white/30 focus:ring-2 focus:ring-white/10 transition-all"
+                            >
+                        </div>
+
+                        <!-- Pick Your Team Cards -->
+                        <div class="space-y-2.5">
+                            <label class="block text-sm font-semibold text-slate-100">
+                                Pick your team
+                            </label>
+
+                            <div class="grid grid-cols-2 gap-3.5">
+                                <!-- TEAM BOY CARD -->
+                                <button
+                                    type="button"
+                                    id="select-boy-card"
+                                    class="group relative text-left p-4 sm:p-5 rounded-xl border border-blue-500/35 bg-[#101938]/80 hover:border-blue-400/70 transition-all duration-200 active:scale-[0.98] focus:outline-none"
+                                >
+                                    <span class="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400 group-hover:text-blue-200 transition-colors">
+                                        TEAM
+                                    </span>
+                                    <span class="block font-display text-2xl font-bold text-white mt-0.5">
+                                        Boy
+                                    </span>
+                                    <span id="boy-selected-tag" class="mt-2.5 inline-flex items-center gap-1 text-xs font-medium text-blue-100 opacity-0 transition-opacity duration-200">
+                                        Your guess 💙
+                                    </span>
+                                </button>
+
+                                <!-- TEAM GIRL CARD -->
+                                <button
+                                    type="button"
+                                    id="select-girl-card"
+                                    class="group relative text-left p-4 sm:p-5 rounded-xl border border-pink-500/35 bg-[#1b1433]/80 hover:border-pink-400/70 transition-all duration-200 active:scale-[0.98] focus:outline-none"
+                                >
+                                    <span class="block text-[10px] font-bold uppercase tracking-[0.14em] text-slate-300/80 group-hover:text-pink-100 transition-colors">
+                                        TEAM
+                                    </span>
+                                    <span class="block font-display text-2xl font-bold text-white mt-0.5">
+                                        Girl
+                                    </span>
+                                    <span id="girl-selected-tag" class="mt-2.5 inline-flex items-center gap-1 text-xs font-medium text-white opacity-0 transition-opacity duration-200">
+                                        Your guess 💕
+                                    </span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Submit Button & Helper Caption -->
+                        <div class="space-y-3 pt-1">
+                            <button
+                                type="submit"
+                                id="lock-guess-btn"
+                                class="w-full py-3.5 px-5 rounded-xl bg-white hover:bg-slate-100 text-[#0c1021] font-semibold text-sm shadow-lg transition-all duration-200 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                Lock in my guess
+                            </button>
+
+                            <p class="text-xs text-slate-400 leading-relaxed">
+                                No take-backs. After you submit, you go straight to the reveal.
+                            </p>
+                        </div>
+
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 1.5: SUSPENSEFUL 5-SECOND COUNTDOWN STAGE -->
+        <section id="countdown-view" class="hidden w-full max-w-lg mx-auto text-center animate-fade-in-up">
+            <div class="glass-card rounded-3xl p-8 sm:p-12 space-y-7 relative overflow-hidden">
+                <!-- Ambient glow behind countdown -->
+                <div class="absolute -inset-16 bg-gradient-to-tr from-blue-500/15 via-purple-500/15 to-pink-500/15 blur-2xl pointer-events-none"></div>
+
+                <div class="relative z-10 space-y-2">
+                    <p id="countdown-baby-label" class="text-xs font-bold uppercase tracking-[0.22em] text-slate-400">
+                        BABY A REVEAL
+                    </p>
+                    <h2 id="countdown-guest-prompt" class="font-display text-lg sm:text-xl font-semibold text-slate-100">
+                        Guess locked in! Get ready…
+                    </h2>
+                </div>
+
+                <!-- Animated Circular Progress Ring + Big Number -->
+                <div class="relative z-10 w-44 h-44 mx-auto flex items-center justify-center">
+                    <svg class="w-full h-full" viewBox="0 0 160 160">
+                        <defs>
+                            <linearGradient id="countdownGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#3b82f6" />
+                                <stop offset="100%" stop-color="#e84a8a" />
+                            </linearGradient>
+                        </defs>
+                        <!-- Track Circle -->
+                        <circle
+                            cx="80"
+                            cy="80"
+                            r="68"
+                            fill="none"
+                            stroke="rgba(255,255,255,0.08)"
+                            stroke-width="8"
+                        />
+                        <!-- Progress Circle -->
+                        <circle
+                            id="countdown-progress-ring"
+                            class="countdown-ring-circle"
+                            cx="80"
+                            cy="80"
+                            r="68"
+                            fill="none"
+                            stroke="url(#countdownGrad)"
+                            stroke-width="8"
+                            stroke-linecap="round"
+                            stroke-dasharray="427.26"
+                            stroke-dashoffset="0"
+                        />
+                    </svg>
+                    <span
+                        id="countdown-number"
+                        class="absolute font-display font-extrabold text-7xl text-white tracking-tight select-none"
+                    >
+                        5
+                    </span>
+                </div>
+
+                <p class="relative z-10 text-xs sm:text-sm text-slate-400">
+                    Drumroll please… revealing in a moment!
+                </p>
+            </div>
+        </section>
+
+        <!-- VIEW 2: GRAND REVEAL & LIVE TALLY SCREEN (Shown immediately after countdown) -->
+        <section id="reveal-view" class="hidden w-full max-w-4xl mx-auto animate-fade-in-up">
+            <div class="glass-card rounded-3xl p-6 sm:p-10 text-center space-y-7">
+                
+                <!-- Personalized Reaction Pill -->
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs sm:text-sm font-medium text-slate-100">
+                    <span id="reaction-badge-text">You called it! 🎉</span>
+                </div>
+
+                <!-- Main Reveal Announcement -->
+                <div class="space-y-3">
+                    <p id="reveal-baby-sub" class="text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
+                        BABY A IS A...
+                    </p>
+                    <h2 id="reveal-main-title" class="font-display font-extrabold text-5xl sm:text-7xl tracking-tight text-white">
+                        It’s a Girl! 💖
+                    </h2>
+                    <p id="reveal-custom-note" class="text-slate-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed pt-1">
+                        We cannot wait to welcome our sweet little one into the world!
+                    </p>
+                    <div id="reveal-due-pill" class="hidden pt-1">
+                        <span class="inline-block px-3.5 py-1 rounded-full bg-white/5 border border-white/10 text-xs text-slate-300">
+                            🗓️ <span id="reveal-due-text"></span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Optional Parents' Reaction Video Player -->
+                <div id="reveal-video-wrapper" class="hidden max-w-2xl mx-auto pt-1">
+                    <div class="rounded-2xl overflow-hidden border border-white/15 bg-[#0c1021]/90 shadow-2xl">
+                        <div class="px-4 py-2.5 bg-white/5 border-b border-white/10 flex items-center justify-between text-xs text-slate-300">
+                            <span class="font-semibold flex items-center gap-1.5">🎬 Watch our reaction when we found out!</span>
+                            <span class="text-[11px] text-slate-400">Tap to play with sound</span>
+                        </div>
+                        <div id="reveal-video-container" class="relative w-full aspect-video bg-black flex items-center justify-center">
+                            <!-- Dynamically populated <video> or <iframe> -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons: Wishlist CTA + Share -->
+                <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+                    <a
+                        id="reveal-wishlist-cta"
+                        href="#wishlist"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="px-6 py-3.5 rounded-xl bg-white text-[#0c1021] hover:bg-slate-100 font-semibold text-sm shadow-lg transition-all active:scale-95 inline-flex items-center gap-2"
+                    >
+                        <span>🎁 View <span class="wishlist-baby-name">Baby A’s</span> Wishlist</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                        </svg>
+                    </a>
+
+                    <button
+                        type="button"
+                        id="share-reveal-btn"
+                        class="px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-sm transition-all active:scale-95 inline-flex items-center gap-2"
+                    >
+                        <span>Share Page</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        id="replay-reveal-btn"
+                        class="px-5 py-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 hover:text-white font-semibold text-sm transition-all active:scale-95 inline-flex items-center gap-2"
+                    >
+                        <span>↻ Replay Reveal</span>
+                    </button>
+                </div>
+
+                <!-- Live Tally & Recent Guesses Guestbook -->
+                <div class="pt-6 border-t border-white/10 text-left max-w-2xl mx-auto space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">
+                            Live Family & Friends Tally
+                        </h3>
+                        <span id="total-votes-label" class="text-xs text-slate-400">
+                            0 guesses locked in
+                        </span>
+                    </div>
+
+                    <!-- Tally Bar -->
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-xs font-semibold">
+                            <span class="text-blue-400">Team Boy: <span id="tally-boy-pct">50</span>% (<span id="tally-boy-count">0</span>)</span>
+                            <span class="text-pink-400">Team Girl: <span id="tally-girl-pct">50</span>% (<span id="tally-girl-count">0</span>)</span>
+                        </div>
+                        <div class="w-full h-3 bg-white/10 rounded-full overflow-hidden flex p-0.5">
+                            <div id="tally-boy-bar" class="h-full bg-teamBoy rounded-l-full transition-all duration-700" style="width: 50%"></div>
+                            <div id="tally-girl-bar" class="h-full bg-teamGirl rounded-r-full transition-all duration-700" style="width: 50%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Guesses Feed -->
+                    <div id="guesses-feed" class="flex flex-wrap gap-2 pt-2 max-h-36 overflow-y-auto">
+                        <!-- Dynamically populated guest pills -->
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- BOTTOM-LEFT FOOTER WISHLIST LINK (Matches Inspiration Design) -->
+    <footer class="w-full max-w-6xl mx-auto px-6 sm:px-10 pb-6 pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-slate-400 relative z-20">
+        <p>
+            We’re also sharing
+            <a
+                id="footer-wishlist-link"
+                href="#wishlist"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-slate-200 underline underline-offset-4 hover:text-white transition-colors font-medium"
+            >
+                <span class="wishlist-baby-name">Baby A’s</span> wishlist
+            </a>
+        </p>
+    </footer>
+
+    <!-- WISHLIST NOT SET MODAL (Shown if parent hasn't added a URL yet) -->
+    <div id="wishlist-fallback-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div class="glass-card w-full max-w-sm rounded-2xl p-6 text-center space-y-4 animate-fade-in-up">
+            <div class="text-3xl">🎁</div>
+            <h3 class="font-display text-lg font-bold text-white">
+                <span class="wishlist-baby-name">Baby A’s</span> Wishlist
+            </h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                The parents haven’t linked their baby registry URL yet! If you are the host, click the gear icon in the top-right corner to add your Amazon, Babylist, or John Lewis link.
+            </p>
+            <div class="flex gap-2.5 pt-2">
+                <button type="button" id="close-wishlist-modal" class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white transition-colors">
+                    Close
+                </button>
+                <button type="button" id="setup-wishlist-from-modal" class="flex-1 py-2.5 rounded-xl bg-white text-[#0c1021] hover:bg-slate-100 text-xs font-semibold transition-colors">
+                    Add Wishlist Link
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PARENT CUSTOMIZATION & ADMIN MODAL -->
+    <div id="admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md">
+        <div class="glass-card w-full max-w-lg rounded-2xl p-6 sm:p-7 max-h-[90vh] overflow-y-auto space-y-5 animate-fade-in-up">
+            
+            <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                <div>
+                    <h3 class="font-display text-lg font-bold text-white">Customize Reveal Page</h3>
+                    <p class="text-xs text-slate-400">Configure details & copy your shareable link</p>
+                </div>
+                <button type="button" id="close-admin-btn" class="p-2 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="admin-form" class="space-y-4">
+                <!-- Actual Gender -->
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2">
+                        1. Actual Gender (Revealed after guest submits)
+                    </label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="actualGender" value="boy" class="peer sr-only">
+                            <div class="p-3 rounded-xl border border-white/15 bg-white/5 text-center peer-checked:border-teamBoy peer-checked:bg-blue-500/20 transition-all">
+                                <span class="text-sm font-bold text-white">💙 It’s a Boy</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="actualGender" value="girl" class="peer sr-only" checked>
+                            <div class="p-3 rounded-xl border border-white/15 bg-white/5 text-center peer-checked:border-teamGirl peer-checked:bg-pink-500/20 transition-all">
+                                <span class="text-sm font-bold text-white">💖 It’s a Girl</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Baby Label & Due Date -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="cfg-label" class="block text-xs font-semibold text-slate-300 mb-1">2. Baby Label</label>
+                        <input type="text" id="cfg-label" placeholder="BABY A" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0c1021] border border-white/15 text-sm text-white focus:outline-none focus:border-white/40">
+                    </div>
+                    <div>
+                        <label for="cfg-due" class="block text-xs font-semibold text-slate-300 mb-1">3. Due Date / Note (Optional)</label>
+                        <input type="text" id="cfg-due" placeholder="e.g., Arriving May 2027" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0c1021] border border-white/15 text-sm text-white focus:outline-none focus:border-white/40">
+                    </div>
+                </div>
+
+                <!-- Baby Wishlist URL -->
+                <div>
+                    <label for="cfg-wishlist" class="block text-xs font-semibold text-slate-300 mb-1">4. Baby Wishlist / Registry URL</label>
+                    <input type="url" id="cfg-wishlist" placeholder="https://www.amazon.co.uk/baby-reg/..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#0c1021] border border-white/15 text-sm text-white focus:outline-none focus:border-white/40">
+                </div>
+
+                <!-- Parents' Reaction Video URL -->
+                <div>
+                    <label for="cfg-video" class="block text-xs font-semibold text-slate-300 mb-1">5. Parents’ Reaction Video URL (Optional)</label>
+                    <input type="text" id="cfg-video" placeholder="reveal.mp4, YouTube, or Vimeo link" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0c1021] border border-white/15 text-sm text-white focus:outline-none focus:border-white/40">
+                    <p class="text-[11px] text-slate-400 mt-1">Supports YouTube, Vimeo, or a direct video file (e.g., <code class="text-slate-300">reveal.mp4</code> uploaded to your GitHub repo).</p>
+                </div>
+
+                <!-- Welcome Message -->
+                <div>
+                    <label for="cfg-welcome" class="block text-xs font-semibold text-slate-300 mb-1">6. Welcome Message (Before Reveal)</label>
+                    <textarea id="cfg-welcome" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-[#0c1021] border border-white/15 text-xs text-white focus:outline-none focus:border-white/40"></textarea>
+                </div>
+
+                <!-- Reveal Message -->
+                <div>
+                    <label for="cfg-reveal-msg" class="block text-xs font-semibold text-slate-300 mb-1">7. Celebration Message (After Reveal)</label>
+                    <textarea id="cfg-reveal-msg" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-[#0c1021] border border-white/15 text-xs text-white focus:outline-none focus:border-white/40"></textarea>
+                </div>
+
+                <!-- Optional Webhook URL for Google Sheets / Formspree -->
+                <div>
+                    <label for="cfg-webhook" class="block text-xs font-semibold text-slate-300 mb-1">8. Optional Webhook URL (Formspree / Google Apps Script)</label>
+                    <input type="url" id="cfg-webhook" placeholder="https://formspree.io/f/your-id (optional)" class="w-full px-3.5 py-2 rounded-xl bg-[#0c1021] border border-white/15 text-xs text-white focus:outline-none focus:border-white/40">
+                </div>
+
+                <!-- Direct Shareable Link Box -->
+                <div class="p-3.5 rounded-xl bg-[#0c1021]/90 border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-white">🔗 Shareable Guest Link</span>
+                        <span class="text-[11px] text-slate-400">Encodes your settings in URL</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="share-url-box" readonly class="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-300 select-all focus:outline-none">
+                        <button type="button" id="copy-share-url-btn" class="px-3.5 py-2 rounded-lg bg-white text-[#0c1021] font-semibold text-xs hover:bg-slate-200 transition-colors shrink-0">
+                            Copy
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Export CSV & Save Actions -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+                    <button type="button" id="export-csv-btn" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-slate-200 transition-colors">
+                        ⬇ Export Guesses (CSV)
+                    </button>
+
+                    <div class="flex gap-2">
+                        <button type="button" id="reset-demo-btn" class="px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-400 hover:text-white transition-colors">
+                            Reset Screen
+                        </button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl bg-white text-[#0c1021] hover:bg-slate-100 text-xs font-bold shadow transition-colors">
+                            Save Settings
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Non-Blocking Toast Banner -->
+    <div id="toast-banner" class="fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl bg-white text-[#0c1021] text-xs font-semibold shadow-2xl opacity-0 translate-y-3 pointer-events-none transition-all duration-300">
+        Copied!
+    </div>
+
+    <!-- FIREBASE + APPLICATION LOGIC -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- 1. CONFIGURATION & URL PARAMETER HYDRATION ---
+        const DEFAULT_SETTINGS = {
+            gender: 'girl', // 'boy' | 'girl'
+            label: 'BABY A',
+            due: '',
+            wishlist: '',
+            video: '',
+            welcome: "Dear family and friends, we’re excited to share the gender of our baby. Before you open the reveal, pick a team and tell us your guess.",
+            revealMsg: "Thank you all so much for your love, prayers, and guesses! We cannot wait to welcome our little blessing.",
+            webhook: ''
+        };
+
+        let settings = { ...DEFAULT_SETTINGS };
+        let selectedTeam = null;
+        let soundEnabled = true;
+        let allGuesses = [];
+        let db = null;
+        let currentUser = null;
+        let countdownTimer = null;
+        let lastSubmittedGuest = { name: '', team: 'girl' };
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'baby-reveal-default';
+
+        function loadSettingsFromURL() {
+            const params = new URLSearchParams(window.location.search);
+            if (params.has('g') && (params.get('g') === 'boy' || params.get('g') === 'girl')) {
+                settings.gender = params.get('g');
+            }
+            if (params.has('label') && params.get('label').trim()) {
+                settings.label = params.get('label').trim();
+            }
+            if (params.has('due')) {
+                settings.due = params.get('due').trim();
+            }
+            if (params.has('wish')) {
+                settings.wishlist = params.get('wish').trim();
+            }
+            if (params.has('vid')) {
+                settings.video = params.get('vid').trim();
+            }
+            if (params.has('welcome') && params.get('welcome').trim()) {
+                settings.welcome = params.get('welcome').trim();
+            }
+            if (params.has('rmsg') && params.get('rmsg').trim()) {
+                settings.revealMsg = params.get('rmsg').trim();
+            }
+            if (params.has('hook')) {
+                settings.webhook = params.get('hook').trim();
+            }
+        }
+
+        function formatPossessive(label) {
+            const clean = (label || 'Baby A').trim();
+            const titleCased = clean === clean.toUpperCase()
+                ? clean.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
+                : clean;
+            return titleCased.endsWith('s') ? `${titleCased}’` : `${titleCased}’s`;
+        }
+
+        function syncSettingsToUI() {
+            document.getElementById('ui-baby-label').textContent = settings.label.toUpperCase();
+            document.getElementById('ui-welcome-msg').textContent = settings.welcome;
+
+            const possessiveName = formatPossessive(settings.label);
+            document.querySelectorAll('.wishlist-baby-name').forEach(el => {
+                el.textContent = possessiveName;
+            });
+
+            const footerLink = document.getElementById('footer-wishlist-link');
+            const revealCta = document.getElementById('reveal-wishlist-cta');
+            if (settings.wishlist) {
+                footerLink.href = settings.wishlist;
+                revealCta.href = settings.wishlist;
+            } else {
+                footerLink.href = '#wishlist';
+                revealCta.href = '#wishlist';
+            }
+
+            // Sync Admin Form Inputs
+            const radio = document.querySelector(`input[name="actualGender"][value="${settings.gender}"]`);
+            if (radio) radio.checked = true;
+            document.getElementById('cfg-label').value = settings.label;
+            document.getElementById('cfg-due').value = settings.due;
+            document.getElementById('cfg-wishlist').value = settings.wishlist;
+            document.getElementById('cfg-video').value = settings.video;
+            document.getElementById('cfg-welcome').value = settings.welcome;
+            document.getElementById('cfg-reveal-msg').value = settings.revealMsg;
+            document.getElementById('cfg-webhook').value = settings.webhook;
+            updateShareURLInput();
+        }
+
+        function parseVideoSource(rawUrl) {
+            const url = (rawUrl || '').trim();
+            if (!url) return null;
+
+            // Match YouTube (watch, shorts, live, youtu.be, embed)
+            const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+            if (ytMatch && ytMatch[1]) {
+                return {
+                    type: 'iframe',
+                    src: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0&playsinline=1`
+                };
+            }
+
+            // Match Vimeo
+            const vimeoMatch = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+            if (vimeoMatch && vimeoMatch[1]) {
+                return {
+                    type: 'iframe',
+                    src: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`
+                };
+            }
+
+            // Otherwise treat as a direct video file (.mp4, .mov, .webm, or relative path in GitHub repo)
+            return {
+                type: 'video',
+                src: url
+            };
+        }
+
+        function mountRevealVideo() {
+            const wrapper = document.getElementById('reveal-video-wrapper');
+            const container = document.getElementById('reveal-video-container');
+            container.innerHTML = '';
+
+            const parsed = parseVideoSource(settings.video);
+            if (!parsed) {
+                wrapper.classList.add('hidden');
+                return;
+            }
+
+            wrapper.classList.remove('hidden');
+
+            if (parsed.type === 'iframe') {
+                const iframe = document.createElement('iframe');
+                iframe.src = parsed.src;
+                iframe.className = 'w-full h-full border-0';
+                iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+                iframe.allowFullscreen = true;
+                container.appendChild(iframe);
+            } else {
+                const video = document.createElement('video');
+                video.src = parsed.src;
+                video.controls = true;
+                video.playsInline = true;
+                video.autoplay = true;
+                video.className = 'w-full h-full max-h-[440px] object-contain bg-black';
+                container.appendChild(video);
+
+                // Attempt unmuted autoplay; fallback to muted autoplay if browser blocks unmuted autoplay
+                const playPromise = video.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(() => {
+                        video.muted = true;
+                        video.play().catch(() => {});
+                    });
+                }
+            }
+        }
+
+        function unmountRevealVideo() {
+            const wrapper = document.getElementById('reveal-video-wrapper');
+            const container = document.getElementById('reveal-video-container');
+            container.innerHTML = '';
+            wrapper.classList.add('hidden');
+        }
+
+        // --- 2. WEB AUDIO SYNTHESIZER (Subtle clicks & celebration fanfare) ---
+        const SoundFX = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            },
+            playTone(freq, duration = 0.14, type = 'sine', gainVal = 0.08, delay = 0) {
+                if (!soundEnabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime + delay;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + duration + 0.02);
+            },
+            selectTeam(team) {
+                this.playTone(team === 'boy' ? 440 : 554.37, 0.12, 'triangle', 0.08);
+            },
+            countdownTick(step) {
+                const pitch = 392 + (5 - step) * 48;
+                this.playTone(pitch, 0.14, 'triangle', 0.09);
+            },
+            revealChime() {
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((n, idx) => {
+                    this.playTone(n, 0.45, 'triangle', 0.11, idx * 0.09);
+                });
+            }
+        };
+
+        // --- 3. CONFETTI PARTICLE ENGINE ---
+        const ConfettiCannon = (() => {
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+            let animFrame = null;
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            function launch(gender) {
+                const palette = gender === 'boy'
+                    ? ['#3b82f6', '#60a5fa', '#38bdf8', '#93c5fd', '#ffffff', '#fbbf24']
+                    : ['#e84a8a', '#f472b6', '#fb7185', '#fbcfe8', '#ffffff', '#fbbf24'];
+
+                particles = [];
+                for (let i = 0; i < 160; i++) {
+                    particles.push({
+                        x: canvas.width * (0.2 + Math.random() * 0.6),
+                        y: canvas.height * 0.55,
+                        vx: (Math.random() - 0.5) * 18,
+                        vy: -(Math.random() * 14 + 6),
+                        size: Math.random() * 8 + 5,
+                        color: palette[Math.floor(Math.random() * palette.length)],
+                        rotation: Math.random() * 360,
+                        vRot: (Math.random() - 0.5) * 12,
+                        shape: Math.random() > 0.35 ? 'rect' : 'circle',
+                        alpha: 1
+                    });
+                }
+                if (animFrame) cancelAnimationFrame(animFrame);
+                animate();
+            }
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let activeCount = 0;
+
+                for (const p of particles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.36; // gravity
+                    p.vx *= 0.985; // air drag
+                    p.rotation += p.vRot;
+                    if (p.y > canvas.height * 0.85) {
+                        p.alpha -= 0.015;
+                    }
+
+                    if (p.alpha > 0 && p.y < canvas.height + 40) {
+                        activeCount++;
+                        ctx.save();
+                        ctx.globalAlpha = Math.max(0, p.alpha);
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate((p.rotation * Math.PI) / 180);
+                        ctx.fillStyle = p.color;
+                        if (p.shape === 'rect') {
+                            ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+                        } else {
+                            ctx.beginPath();
+                            ctx.arc(0, 0, p.size / 2.4, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                        ctx.restore();
+                    }
+                }
+
+                if (activeCount > 0) {
+                    animFrame = requestAnimationFrame(animate);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+
+            return { launch };
+        })();
+
+        // --- 4. FIREBASE FIRESTORE + LOCAL STORAGE FALLBACK ---
+        const LOCAL_STORAGE_KEY = 'baby_reveal_guesses_v1';
+
+        function getLocalGuesses() {
+            try {
+                return JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || '[]');
+            } catch {
+                return [];
+            }
+        }
+
+        function saveLocalGuess(guessObj) {
+            const current = getLocalGuesses();
+            current.unshift(guessObj);
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(current.slice(0, 200)));
+        }
+
+        async function initDataStore() {
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    const auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+
+                    onAuthStateChanged(auth, (user) => {
+                        currentUser = user;
+                        if (user) {
+                            subscribeToGuesses();
+                        }
+                    });
+                    return;
+                }
+            } catch (err) {
+                console.warn('Running in standalone GitHub Pages / local mode:', err);
+            }
+
+            // Fallback when hosted statically on GitHub Pages without Firebase
+            allGuesses = getLocalGuesses();
+            renderTallyAndFeed();
+        }
+
+        function subscribeToGuesses() {
+            if (!db || !currentUser) return;
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'guesses');
+            onSnapshot(colRef, (snapshot) => {
+                const list = [];
+                snapshot.forEach((docSnap) => {
+                    list.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                allGuesses = list;
+                renderTallyAndFeed();
+            }, (error) => {
+                console.error('Firestore listener error:', error);
+                allGuesses = getLocalGuesses();
+                renderTallyAndFeed();
+            });
+        }
+
+        async function saveGuessRecord(name, team) {
+            const record = {
+                name: name.trim(),
+                team,
+                createdAt: Date.now()
+            };
+
+            // Save locally immediately so UI is instant
+            saveLocalGuess(record);
+            if (!db) {
+                allGuesses = getLocalGuesses();
+                renderTallyAndFeed();
+            }
+
+            // Save to Firestore if available
+            if (db && currentUser) {
+                try {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'guesses');
+                    await addDoc(colRef, record);
+                } catch (err) {
+                    console.error('Error saving guess to Firestore:', err);
+                }
+            }
+
+            // Forward to optional webhook if host configured Formspree / Google Sheets
+            if (settings.webhook) {
+                try {
+                    fetch(settings.webhook, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({
+                            guestName: record.name,
+                            teamGuess: record.team,
+                            babyLabel: settings.label,
+                            timestamp: new Date(record.createdAt).toISOString()
+                        })
+                    }).catch(() => {});
+                } catch (_) {}
+            }
+        }
+
+        function renderTallyAndFeed() {
+            const total = allGuesses.length;
+            const boyCount = allGuesses.filter(g => g.team === 'boy').length;
+            const girlCount = allGuesses.filter(g => g.team === 'girl').length;
+
+            const boyPct = total === 0 ? 50 : Math.round((boyCount / total) * 100);
+            const girlPct = total === 0 ? 50 : 100 - boyPct;
+
+            document.getElementById('total-votes-label').textContent =
+                `${total} ${total === 1 ? 'guess' : 'guesses'} locked in`;
+            document.getElementById('tally-boy-pct').textContent = boyPct;
+            document.getElementById('tally-boy-count').textContent = boyCount;
+            document.getElementById('tally-girl-pct').textContent = girlPct;
+            document.getElementById('tally-girl-count').textContent = girlCount;
+
+            document.getElementById('tally-boy-bar').style.width = `${boyPct}%`;
+            document.getElementById('tally-girl-bar').style.width = `${girlPct}%`;
+
+            const feed = document.getElementById('guesses-feed');
+            feed.innerHTML = '';
+
+            if (total === 0) {
+                feed.innerHTML = `<span class="text-xs text-slate-400">You’re the very first guest to lock in a guess!</span>`;
+                return;
+            }
+
+            allGuesses.slice(0, 40).forEach((item) => {
+                const isBoy = item.team === 'boy';
+                const pill = document.createElement('span');
+                pill.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border ${
+                    isBoy
+                        ? 'bg-blue-500/15 border-blue-400/30 text-blue-200'
+                        : 'bg-pink-500/15 border-pink-400/30 text-pink-200'
+                }`;
+                pill.textContent = `${item.name} • Team ${isBoy ? 'Boy 💙' : 'Girl 💕'}`;
+                feed.appendChild(pill);
+            });
+        }
+
+        // --- 5. INTERACTIVE UI & TEAM SELECTION ---
+        const boyCard = document.getElementById('select-boy-card');
+        const girlCard = document.getElementById('select-girl-card');
+        const boyTag = document.getElementById('boy-selected-tag');
+        const girlTag = document.getElementById('girl-selected-tag');
+        const headlineWord = document.getElementById('headline-accent-word');
+
+        function setSelectedTeam(team) {
+            selectedTeam = team;
+            SoundFX.selectTeam(team);
+
+            if (team === 'boy') {
+                boyCard.className = 'group relative text-left p-4 sm:p-5 rounded-xl border-2 border-blue-400 bg-teamBoy text-white shadow-lg shadow-blue-500/25 transition-all duration-200 active:scale-[0.98] focus:outline-none';
+                girlCard.className = 'group relative text-left p-4 sm:p-5 rounded-xl border border-pink-500/35 bg-[#1b1433]/80 hover:border-pink-400/70 transition-all duration-200 active:scale-[0.98] focus:outline-none';
+                boyTag.classList.remove('opacity-0');
+                girlTag.classList.add('opacity-0');
+
+                headlineWord.textContent = 'boy?';
+                headlineWord.classList.remove('text-teamGirl');
+                headlineWord.classList.add('text-teamBoy');
+            } else {
+                girlCard.className = 'group relative text-left p-4 sm:p-5 rounded-xl border-2 border-pink-300 bg-teamGirl text-white shadow-lg shadow-pink-500/25 transition-all duration-200 active:scale-[0.98] focus:outline-none';
+                boyCard.className = 'group relative text-left p-4 sm:p-5 rounded-xl border border-blue-500/35 bg-[#101938]/80 hover:border-blue-400/70 transition-all duration-200 active:scale-[0.98] focus:outline-none';
+                girlTag.classList.remove('opacity-0');
+                boyTag.classList.add('opacity-0');
+
+                headlineWord.textContent = 'girl?';
+                headlineWord.classList.remove('text-teamBoy');
+                headlineWord.classList.add('text-teamGirl');
+            }
+        }
+
+        boyCard.addEventListener('click', () => setSelectedTeam('boy'));
+        girlCard.addEventListener('click', () => setSelectedTeam('girl'));
+
+        function triggerRevealScreen(guestName, guessedTeam) {
+            const actualIsBoy = settings.gender === 'boy';
+            const guessedRight = guessedTeam === settings.gender;
+
+            // Update theme backdrop
+            document.body.classList.remove('revealed-boy', 'revealed-girl');
+            document.body.classList.add(actualIsBoy ? 'revealed-boy' : 'revealed-girl');
+
+            // Personalized badge
+            const badge = document.getElementById('reaction-badge-text');
+            if (guessedRight) {
+                badge.textContent = `You called it, ${guestName}! 🎉`;
+            } else {
+                badge.textContent = `Plot twist, ${guestName}! 🎊`;
+            }
+
+            // Reveal Headline & Copy
+            document.getElementById('reveal-baby-sub').textContent = `${settings.label.toUpperCase()} IS A...`;
+            const mainTitle = document.getElementById('reveal-main-title');
+            mainTitle.textContent = actualIsBoy ? 'It’s a Boy! 💙' : 'It’s a Girl! 💖';
+            mainTitle.className = `font-display font-extrabold text-5xl sm:text-7xl tracking-tight ${
+                actualIsBoy ? 'text-blue-400' : 'text-pink-400'
+            }`;
+
+            document.getElementById('reveal-custom-note').textContent = settings.revealMsg;
+
+            const duePill = document.getElementById('reveal-due-pill');
+            if (settings.due) {
+                document.getElementById('reveal-due-text').textContent = settings.due;
+                duePill.classList.remove('hidden');
+            } else {
+                duePill.classList.add('hidden');
+            }
+
+            // Transition from Countdown to Reveal View
+            document.getElementById('guess-view').classList.add('hidden');
+            document.getElementById('countdown-view').classList.add('hidden');
+            document.getElementById('reveal-view').classList.remove('hidden');
+
+            // Mount & start parents' reaction video if configured
+            mountRevealVideo();
+
+            // Sound & Confetti Burst
+            SoundFX.revealChime();
+            ConfettiCannon.launch(settings.gender);
+        }
+
+        function startFiveSecondCountdown(guestName, team) {
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+            unmountRevealVideo();
+
+            lastSubmittedGuest = { name: guestName, team };
+
+            // Switch to Countdown Stage
+            document.getElementById('guess-view').classList.add('hidden');
+            document.getElementById('reveal-view').classList.add('hidden');
+            document.getElementById('countdown-view').classList.remove('hidden');
+
+            document.getElementById('countdown-baby-label').textContent = `${settings.label.toUpperCase()} REVEAL`;
+            document.getElementById('countdown-guest-prompt').textContent =
+                `${guestName} locked in Team ${team === 'boy' ? 'Boy 💙' : 'Girl 💕'}! Get ready…`;
+
+            const numberEl = document.getElementById('countdown-number');
+            const ringEl = document.getElementById('countdown-progress-ring');
+            const circumference = 2 * Math.PI * 68; // 427.26
+            ringEl.style.strokeDasharray = `${circumference}`;
+
+            let remaining = 5;
+
+            const renderStep = (val) => {
+                numberEl.textContent = val;
+                numberEl.classList.remove('animate-countdown-pop');
+                void numberEl.offsetWidth; // trigger reflow for pop animation
+                numberEl.classList.add('animate-countdown-pop');
+
+                const progressFraction = (5 - val) / 5;
+                ringEl.style.strokeDashoffset = `${circumference * progressFraction}`;
+                SoundFX.countdownTick(val);
+            };
+
+            renderStep(remaining);
+
+            countdownTimer = setInterval(() => {
+                remaining -= 1;
+                if (remaining > 0) {
+                    renderStep(remaining);
+                } else {
+                    clearInterval(countdownTimer);
+                    countdownTimer = null;
+                    ringEl.style.strokeDashoffset = `${circumference}`;
+                    triggerRevealScreen(guestName, team);
+                }
+            }, 1000);
+        }
+
+        // Form Submission Handler
+        document.getElementById('guess-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const nameInput = document.getElementById('guest-name-input');
+            const guestName = nameInput.value.trim();
+
+            if (!guestName) {
+                nameInput.focus();
+                nameInput.classList.add('border-pink-400', 'ring-2', 'ring-pink-400/30');
+                setTimeout(() => nameInput.classList.remove('border-pink-400', 'ring-2', 'ring-pink-400/30'), 1400);
+                showToast('Please enter your name or nickname first!');
+                return;
+            }
+
+            if (!selectedTeam) {
+                showToast('Pick Team Boy or Team Girl first!');
+                return;
+            }
+
+            const btn = document.getElementById('lock-guess-btn');
+            btn.disabled = true;
+            btn.textContent = 'Locking in...';
+
+            await saveGuessRecord(guestName, selectedTeam);
+
+            btn.disabled = false;
+            btn.textContent = 'Lock in my guess';
+            startFiveSecondCountdown(guestName, selectedTeam);
+        });
+
+        // Replay Reveal Button
+        document.getElementById('replay-reveal-btn').addEventListener('click', () => {
+            startFiveSecondCountdown(lastSubmittedGuest.name || 'Friend', lastSubmittedGuest.team || 'girl');
+        });
+
+        // --- 6. WISHLIST LINK HANDLING ---
+        function handleWishlistClick(e) {
+            if (!settings.wishlist) {
+                e.preventDefault();
+                const modal = document.getElementById('wishlist-fallback-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        document.getElementById('footer-wishlist-link').addEventListener('click', handleWishlistClick);
+        document.getElementById('reveal-wishlist-cta').addEventListener('click', handleWishlistClick);
+
+        document.getElementById('close-wishlist-modal').addEventListener('click', () => {
+            const modal = document.getElementById('wishlist-fallback-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        });
+
+        document.getElementById('setup-wishlist-from-modal').addEventListener('click', () => {
+            const modal = document.getElementById('wishlist-fallback-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            openAdminModal();
+            setTimeout(() => document.getElementById('cfg-wishlist').focus(), 100);
+        });
+
+        // --- 7. ADMIN / PARENT CUSTOMIZATION MODAL ---
+        const adminModal = document.getElementById('admin-modal');
+
+        function openAdminModal() {
+            syncSettingsToUI();
+            adminModal.classList.remove('hidden');
+            adminModal.classList.add('flex');
+        }
+
+        function closeAdminModal() {
+            adminModal.classList.add('hidden');
+            adminModal.classList.remove('flex');
+        }
+
+        document.getElementById('open-admin-btn').addEventListener('click', openAdminModal);
+        document.getElementById('close-admin-btn').addEventListener('click', closeAdminModal);
+        adminModal.addEventListener('click', (e) => {
+            if (e.target === adminModal) closeAdminModal();
+        });
+
+        function generateShareableURL() {
+            const url = new URL(window.location.href.split('?')[0]);
+            const chosenGender = document.querySelector('input[name="actualGender"]:checked').value;
+            const labelVal = document.getElementById('cfg-label').value.trim();
+            const dueVal = document.getElementById('cfg-due').value.trim();
+            const wishVal = document.getElementById('cfg-wishlist').value.trim();
+            const videoVal = document.getElementById('cfg-video').value.trim();
+            const welcomeVal = document.getElementById('cfg-welcome').value.trim();
+            const revealVal = document.getElementById('cfg-reveal-msg').value.trim();
+            const hookVal = document.getElementById('cfg-webhook').value.trim();
+
+            url.searchParams.set('g', chosenGender);
+            if (labelVal && labelVal !== DEFAULT_SETTINGS.label) url.searchParams.set('label', labelVal);
+            if (dueVal) url.searchParams.set('due', dueVal);
+            if (wishVal) url.searchParams.set('wish', wishVal);
+            if (videoVal) url.searchParams.set('vid', videoVal);
+            if (welcomeVal && welcomeVal !== DEFAULT_SETTINGS.welcome) url.searchParams.set('welcome', welcomeVal);
+            if (revealVal && revealVal !== DEFAULT_SETTINGS.revealMsg) url.searchParams.set('rmsg', revealVal);
+            if (hookVal) url.searchParams.set('hook', hookVal);
+
+            return url.toString();
+        }
+
+        function updateShareURLInput() {
+            document.getElementById('share-url-box').value = generateShareableURL();
+        }
+
+        // Live-update share URL box as parent edits fields
+        ['cfg-label', 'cfg-due', 'cfg-wishlist', 'cfg-video', 'cfg-welcome', 'cfg-reveal-msg', 'cfg-webhook'].forEach(id => {
+            document.getElementById(id).addEventListener('input', updateShareURLInput);
+        });
+        document.querySelectorAll('input[name="actualGender"]').forEach(radio => {
+            radio.addEventListener('change', updateShareURLInput);
+        });
+
+        document.getElementById('admin-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            settings.gender = document.querySelector('input[name="actualGender"]:checked').value;
+            settings.label = document.getElementById('cfg-label').value.trim() || DEFAULT_SETTINGS.label;
+            settings.due = document.getElementById('cfg-due').value.trim();
+            settings.wishlist = document.getElementById('cfg-wishlist').value.trim();
+            settings.video = document.getElementById('cfg-video').value.trim();
+            settings.welcome = document.getElementById('cfg-welcome').value.trim() || DEFAULT_SETTINGS.welcome;
+            settings.revealMsg = document.getElementById('cfg-reveal-msg').value.trim() || DEFAULT_SETTINGS.revealMsg;
+            settings.webhook = document.getElementById('cfg-webhook').value.trim();
+
+            const newUrl = generateShareableURL();
+            window.history.replaceState({}, '', newUrl);
+
+            syncSettingsToUI();
+            if (!document.getElementById('reveal-view').classList.contains('hidden')) {
+                mountRevealVideo();
+            }
+            closeAdminModal();
+            showToast('Settings saved & URL updated!');
+        });
+
+        // Reset back to Guess View so parent can preview the guest flow
+        document.getElementById('reset-demo-btn').addEventListener('click', () => {
+            if (countdownTimer) {
+                clearInterval(countdownTimer);
+                countdownTimer = null;
+            }
+            unmountRevealVideo();
+            document.body.classList.remove('revealed-boy', 'revealed-girl');
+            document.getElementById('countdown-view').classList.add('hidden');
+            document.getElementById('reveal-view').classList.add('hidden');
+            document.getElementById('guess-view').classList.remove('hidden');
+            closeAdminModal();
+            showToast('Switched back to guest guess screen');
+        });
+
+        // Copy Helpers (Using document.execCommand('copy') for iFrame compatibility)
+        function copyTextToClipboard(text, successMsg) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.style.position = 'fixed';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg);
+            } catch {
+                showToast('Unable to copy link');
+            }
+            document.body.removeChild(temp);
+        }
+
+        document.getElementById('copy-share-url-btn').addEventListener('click', () => {
+            copyTextToClipboard(document.getElementById('share-url-box').value, 'Shareable guest link copied!');
+        });
+
+        document.getElementById('share-reveal-btn').addEventListener('click', () => {
+            copyTextToClipboard(window.location.href, 'Page link copied to share!');
+        });
+
+        // Export Guesses CSV
+        document.getElementById('export-csv-btn').addEventListener('click', () => {
+            if (allGuesses.length === 0) {
+                showToast('No guesses recorded yet to export');
+                return;
+            }
+            const headers = ['Guest Name', 'Team Guess', 'Submitted At'];
+            const rows = allGuesses.map(g => [
+                `"${(g.name || '').replace(/"/g, '""')}"`,
+                g.team === 'boy' ? 'Team Boy' : 'Team Girl',
+                `"${new Date(g.createdAt || Date.now()).toLocaleString()}"`
+            ]);
+            const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${settings.label.toLowerCase().replace(/\s+/g, '-')}-guesses.csv`;
+            link.click();
+            showToast('Guesses CSV downloaded!');
+        });
+
+        // Sound Toggle
+        document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            document.getElementById('icon-sound-on').classList.toggle('hidden', !soundEnabled);
+            document.getElementById('icon-sound-off').classList.toggle('hidden', soundEnabled);
+            showToast(soundEnabled ? 'Sound effects on' : 'Sound effects muted');
+        });
+
+        // Toast Helper
+        let toastTimeout = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast-banner');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-3');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-3');
+            }, 2600);
+        }
+
+        // --- 8. INITIALIZE ON LOAD ---
+        window.addEventListener('DOMContentLoaded', () => {
+            loadSettingsFromURL();
+            syncSettingsToUI();
+            // Pre-highlight Team Girl on load to mirror the visual warmth of the inspiration
+            setSelectedTeam('girl');
+            initDataStore();
+        });
+    </script>
+</body>
+</html>
